@@ -630,6 +630,24 @@
 		cirrus,lra-f0-hz = <170>;
 		cirrus,lra-redc-micro-ohms = <13000000>;
 	};
+
+	/*
+	 * NFC: the NCI controller of the ST54J (NFC and secure element combo)
+	 * at 0x08. Address, interrupt, reset and clock pad (PMU 0x3e84) are
+	 * the Pixel 7 Pro's, checked against the 7a's stock dtbo (board
+	 * 0x30506, st21nfc@8). The secure element (SPI, reset gph1-4) is left
+	 * alone: no ese-present. st_nci_i2c must be blacklisted and loaded by
+	 * the service that owns it.
+	 */
+	nfc@8 {
+		compatible = "st,st54j-i2c", "st,st21nfcc-i2c";
+		reg = <0x08>;
+		clocks = <&pmu_system_controller 1>;	/* CLKOUT1 */
+		interrupts-extended = <&gpa9 1 IRQ_TYPE_LEVEL_HIGH>;
+		reset-gpios = <&gph1 5 GPIO_ACTIVE_HIGH>;
+		pinctrl-0 = <&nfc_rst>;
+		pinctrl-names = "default";
+	};
 };
 
 /*
@@ -1040,6 +1058,17 @@
 		samsung,pins = "gpp25-2";
 		samsung,pin-function = <GS101_PIN_FUNC_OUTPUT>;
 		samsung,pin-pud = <GS101_PIN_PULL_NONE>;
+	};
+};
+
+&pinctrl_hsi1 {
+	status = "okay";
+
+	/* As stock: only the power-down state; the driver owns the level. */
+	nfc_rst: nfc-rst-pins {
+		samsung,pins = "gph1-5";
+		samsung,pin-con-pdn = <GS101_PIN_PDN_PREV>;
+		samsung,pin-pud-pdn = <GS101_PIN_PULL_NONE>;
 	};
 };
 
