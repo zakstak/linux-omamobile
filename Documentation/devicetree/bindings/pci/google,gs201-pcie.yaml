@@ -93,6 +93,10 @@ properties:
   phy-names:
     const: pcie
 
+  memory-region:
+    maxItems: 1
+    description: Restricted DMA pool for the devices behind this controller.
+
   dma-coherent: true
 
   samsung,cmu:
