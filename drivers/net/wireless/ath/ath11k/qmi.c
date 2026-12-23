@@ -2642,6 +2642,7 @@ static int ath11k_qmi_wlanfw_mode_send(struct ath11k_base *ab,
 {
 	struct qmi_wlanfw_wlan_mode_req_msg_v01 req;
 	struct qmi_wlanfw_wlan_mode_resp_msg_v01 resp;
+	u32 timeout_ms = ATH11K_QMI_WLANFW_TIMEOUT_MS;
 	struct qmi_txn txn;
 	int ret = 0;
 
@@ -2670,7 +2671,13 @@ static int ath11k_qmi_wlanfw_mode_send(struct ath11k_base *ab,
 		goto out;
 	}
 
-	ret = qmi_txn_wait(&txn, msecs_to_jiffies(ATH11K_QMI_WLANFW_TIMEOUT_MS));
+	/* Google's WCN6855 firmware crashes into RDDM on mode off instead of
+	 * answering. The chip is powered down next, so do not wait long.
+	 */
+	if (mode == ATH11K_FIRMWARE_MODE_OFF)
+		timeout_ms = ATH11K_QMI_WLANFW_OFF_TIMEOUT_MS;
+
+	ret = qmi_txn_wait(&txn, msecs_to_jiffies(timeout_ms));
 	if (ret < 0) {
 		if (mode == ATH11K_FIRMWARE_MODE_OFF && ret == -ENETRESET) {
 			ath11k_warn(ab, "WLFW service is dis-connected\n");
