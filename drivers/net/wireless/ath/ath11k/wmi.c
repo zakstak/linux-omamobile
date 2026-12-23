@@ -13,6 +13,7 @@
 #include <linux/pci.h>
 #include <linux/uuid.h>
 #include <linux/time.h>
+#include <linux/hex.h>
 #include <linux/of.h>
 #include "core.h"
 #include "debug.h"
@@ -7292,6 +7293,32 @@ mem_free:
 	return ret;
 }
 
+/* Pixel 7a: the chip's own address is Qualcomm's default. The bootloader
+ * passes the phone's, as text, in /chosen/config.
+ */
+static void ath11k_wmi_chosen_mac(struct ath11k_base *ab)
+{
+	struct device_node *config;
+	const char *value;
+	u8 mac[ETH_ALEN];
+
+	if (!of_machine_is_compatible("google,gs201-lynx"))
+		return;
+
+	config = of_find_node_by_path("/chosen/config");
+	if (!config)
+		return;
+
+	if (!of_property_read_string(config, "wlan_mac1", &value) &&
+	    mac_pton(value, mac) && is_valid_ether_addr(mac) &&
+	    !is_local_ether_addr(mac))
+		ether_addr_copy(ab->mac_addr, mac);
+	else
+		ath11k_warn(ab, "no usable wlan_mac1 from the bootloader\n");
+
+	of_node_put(config);
+}
+
 static int ath11k_wmi_tlv_rdy_parse(struct ath11k_base *ab, u16 tag, u16 len,
 				    const void *ptr, void *data)
 {
@@ -7312,6 +7339,7 @@ static int ath11k_wmi_tlv_rdy_parse(struct ath11k_base *ab, u16 tag, u16 len,
 
 		ether_addr_copy(ab->mac_addr,
 				fixed_param.ready_event_min.mac_addr.addr);
+		ath11k_wmi_chosen_mac(ab);
 		ab->pktlog_defs_checksum = fixed_param.pktlog_defs_checksum;
 		break;
 	case WMI_TAG_ARRAY_FIXED_STRUCT:
