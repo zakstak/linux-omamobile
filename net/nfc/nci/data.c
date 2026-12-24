@@ -213,14 +213,16 @@ EXPORT_SYMBOL(nci_send_data);
 
 static void nci_add_rx_data_frag(struct nci_dev *ndev,
 				 struct sk_buff *skb,
-				 __u8 pbf, __u8 conn_id, __u8 status)
+				 __u8 pbf, __u8 conn_id, int status)
 {
 	int reassembly_len;
 	int err = 0;
 
 	if (status) {
-		err = status;
-		goto exit;
+		/* the callbacks expect either data or an error */
+		kfree_skb(skb);
+		nci_data_exchange_complete(ndev, NULL, conn_id, status);
+		return;
 	}
 
 	if (ndev->rx_data_reassembly) {
